@@ -1,0 +1,793 @@
+<!--
+  Enhancing Catering Profitability — Executive BI Dashboard
+  Team 2 · Gururaj · Vanisha · Rudra — Aug 2026
+  ---------------------------------------------------------------
+  Single-file, dependency-light dashboard (Chart.js via CDN).
+  Structure mirrors the source deck: 4 pillars, 8 KPI framework,
+  5-stage central-kitchen process, freeze-dry & cold-chain economics,
+  fruit SKU decisions, and the 4-phase roadmap.
+
+  DATA PROVENANCE
+  - Items flagged data-src="deck" are taken directly from the
+    presentation (pillars, KPI names, process, freeze-dry yield,
+    sell-through windows, SKU keep/drop decisions, roadmap).
+  - Items flagged data-src="illustrative" are placeholder values.
+    The deck itself states values are "illustrative — replace with
+    the client's live data"; these follow that framing and are
+    labelled in-UI so nothing is presented as a measured result.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Catering Profitability · Cost Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;450;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#0e2a47; --navy-2:#163a5f; --navy-3:#1e4d78;
+  --blue:#2f6db3; --blue-soft:#e4edf7;
+  --ink:#1b2430; --muted:#647287; --muted-2:#8a97a8;
+  --bg:#eef1f6; --panel:#f6f8fb; --card:#ffffff;
+  --line:#dde4ee; --line-2:#eaeef5;
+  --good:#1f7a5c; --good-soft:#e3f2ec;
+  --warn:#c2410c; --warn-soft:#fbe8df;
+  --gold:#b58a2e; --gold-soft:#f6eed9;
+  --shadow:0 1px 2px rgba(14,42,71,.05), 0 6px 20px -12px rgba(14,42,71,.22);
+  --radius:14px;
+  --sans:'Inter',system-ui,sans-serif;
+  --disp:'Sora',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--sans);font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:var(--disp);margin:0;font-weight:600;letter-spacing:-.01em}
+a{color:inherit}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ---------- Layout shell ---------- */
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+
+/* Sidebar */
+.side{
+  position:sticky;top:0;height:100vh;background:var(--navy);
+  color:#cdd8e6;display:flex;flex-direction:column;
+  border-right:1px solid #0a2038;overflow:hidden;
+}
+.brand{padding:22px 22px 18px;border-bottom:1px solid rgba(255,255,255,.07)}
+.brand .kick{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#7f93ad;font-weight:600}
+.brand h1{color:#fff;font-size:17px;line-height:1.25;margin-top:8px}
+.brand .rule{height:2px;width:34px;background:var(--gold);border-radius:2px;margin-top:12px}
+.nav{padding:12px 12px;flex:1;overflow-y:auto}
+.nav a{
+  display:flex;align-items:center;gap:11px;padding:9px 12px;margin:2px 0;
+  border-radius:9px;color:#b7c4d6;text-decoration:none;font-size:13px;font-weight:500;
+  transition:background .15s,color .15s;
+}
+.nav a .n{font-family:var(--disp);font-size:10.5px;color:#6f88a5;width:16px;font-weight:600}
+.nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav a.active{background:var(--navy-3);color:#fff}
+.nav a.active .n{color:var(--gold)}
+.side .foot{padding:16px 22px;border-top:1px solid rgba(255,255,255,.07);font-size:11px;color:#7f93ad;line-height:1.6}
+.side .foot b{color:#cdd8e6;font-weight:600}
+
+/* Main */
+.main{min-width:0}
+.topbar{
+  position:sticky;top:0;z-index:20;background:rgba(238,241,246,.86);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  padding:14px 30px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+}
+.topbar .title{margin-right:auto}
+.topbar .title h2{font-size:16px}
+.topbar .title p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.badge{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  font-size:11px;font-weight:600;letter-spacing:.02em;
+}
+.badge.conf{background:var(--navy);color:#dfe8f2}
+.badge.conf .dot{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.badge.illu{background:var(--gold-soft);color:#8a6a1e;border:1px solid #e8dab0;cursor:help}
+
+/* filter chips */
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filters .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.chip{
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:500;cursor:pointer;
+  font-family:var(--sans);transition:all .15s;
+}
+.chip:hover{border-color:var(--blue);color:var(--blue)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* content */
+.content{padding:26px 30px 60px;max-width:1320px}
+.section{margin-bottom:40px;scroll-margin-top:82px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin:0 0 16px}
+.sec-head .eyebrow{font-family:var(--disp);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);font-weight:600}
+.sec-head h3{font-size:20px}
+.sec-head .sub{margin:0;color:var(--muted);font-size:13px}
+.sec-sub{color:var(--muted);font-size:13px;margin:-8px 0 16px;max-width:80ch}
+
+/* grid helpers */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card.pad{padding:18px 20px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.card-h h4{font-size:14px}
+.card-h .meta{font-size:11px;color:var(--muted-2)}
+.chart-note{font-size:11px;color:var(--muted-2);margin-top:10px;display:flex;align-items:center;gap:6px}
+.tag-illu{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.04em;color:#8a6a1e;background:var(--gold-soft);border:1px solid #e8dab0;padding:2px 6px;border-radius:5px;text-transform:uppercase}
+.tag-deck{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.04em;color:var(--navy-3);background:var(--blue-soft);border:1px solid #cfe0f2;padding:2px 6px;border-radius:5px;text-transform:uppercase}
+
+/* KPI cards */
+.kpi{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 17px;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s,opacity .2s}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 10px 26px -14px rgba(14,42,71,.35)}
+.kpi .top{display:flex;align-items:center;justify-content:space-between}
+.kpi .name{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.01em}
+.kpi .val{font-family:var(--disp);font-size:27px;font-weight:600;margin:8px 0 2px;letter-spacing:-.02em}
+.kpi .unit{font-size:14px;color:var(--muted-2);font-weight:500}
+.kpi .sub{font-size:11.5px;color:var(--muted)}
+.kpi .delta{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;margin-top:9px}
+.kpi .delta.up{background:var(--warn-soft);color:var(--warn)}      /* worse (over target) */
+.kpi .delta.down{background:var(--good-soft);color:var(--good)}    /* better */
+.kpi .delta.flat{background:var(--line-2);color:var(--muted)}
+.kpi .pill-tag{position:absolute;top:14px;right:15px;font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--muted-2);text-transform:uppercase}
+.kpi.dim{opacity:.32;filter:saturate(.4)}
+.spark{height:34px;margin-top:8px}
+
+/* insight callouts */
+.insight{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.insight.blue{border-left-color:var(--blue)}
+.insight.green{border-left-color:var(--good)}
+.insight h4{font-size:13.5px;margin-bottom:6px}
+.insight p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.55}
+.insight .big{font-family:var(--disp);font-size:22px;color:var(--navy);font-weight:600;display:block;margin-bottom:4px}
+
+/* process ribbon */
+.ribbon{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+.stage{position:relative;padding:16px 16px 16px 30px;background:var(--panel);border:1px solid var(--line);border-right:none}
+.stage:first-child{border-radius:12px 0 0 12px}
+.stage:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0}
+.stage .st-n{font-family:var(--disp);font-size:11px;color:var(--blue);font-weight:600}
+.stage h4{font-size:13.5px;margin:5px 0 4px}
+.stage p{margin:0;font-size:11.5px;color:var(--muted);line-height:1.5}
+.stage::after{content:"";position:absolute;right:-9px;top:50%;transform:translateY(-50%) rotate(45deg);width:16px;height:16px;background:var(--panel);border-top:1px solid var(--line);border-right:1px solid var(--line);z-index:2}
+.stage:last-child::after{display:none}
+
+/* costing chain */
+.chain{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+.chain .node{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px;text-align:center}
+.chain .node .cn{font-family:var(--disp);font-size:11px;color:var(--blue);font-weight:600}
+.chain .node h4{font-size:13px;margin:5px 0 3px}
+.chain .node p{margin:0;font-size:11px;color:var(--muted)}
+.chain .arrow{display:flex;align-items:center;color:var(--muted-2);font-size:18px}
+
+/* recommendations */
+.rec-col{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:0;overflow:hidden;box-shadow:var(--shadow);transition:opacity .2s}
+.rec-col .rc-h{padding:13px 16px;background:var(--navy);color:#fff}
+.rec-col .rc-h .idx{font-family:var(--disp);font-size:11px;color:var(--gold);font-weight:600}
+.rec-col .rc-h h4{font-size:14px;color:#fff;margin-top:3px}
+.rec-col ul{list-style:none;margin:0;padding:12px 16px}
+.rec-col li{position:relative;padding:6px 0 6px 18px;font-size:12.5px;color:var(--ink);border-bottom:1px solid var(--line-2)}
+.rec-col li:last-child{border-bottom:none}
+.rec-col li::before{content:"";position:absolute;left:0;top:12px;width:7px;height:7px;border-radius:2px;background:var(--blue)}
+.rec-col.dim{opacity:.3}
+
+/* roadmap timeline */
+.road{position:relative;padding:8px 0 4px}
+.road-line{position:absolute;left:0;right:0;top:34px;height:2px;background:var(--line)}
+.phases{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;position:relative}
+.phase .p-node{width:30px;height:30px;border-radius:8px;background:var(--card);border:2px solid var(--navy);color:var(--navy);display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:600;font-size:13px;position:relative;z-index:2}
+.phase .p-h{margin-top:14px;font-family:var(--disp);font-weight:600;font-size:13.5px}
+.phase .p-wk{font-size:11px;color:var(--blue);font-weight:600;margin-bottom:8px}
+.phase ul{list-style:none;margin:0;padding:0}
+.phase li{font-size:12px;color:var(--muted);padding:3px 0 3px 15px;position:relative}
+.phase li::before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:var(--blue)}
+
+/* two-col text row */
+.two{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+
+/* small stat row */
+.stat-row{display:flex;gap:22px;flex-wrap:wrap}
+.stat{display:flex;flex-direction:column}
+.stat .s-v{font-family:var(--disp);font-size:22px;font-weight:600;color:var(--navy)}
+.stat .s-l{font-size:11px;color:var(--muted)}
+
+.legend-quiet{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:10px}
+.legend-quiet span{display:inline-flex;align-items:center;gap:6px}
+.legend-quiet i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+.chip-drop{display:inline-flex;align-items:center;gap:7px;background:var(--warn-soft);border:1px solid #efcbb8;color:var(--warn);padding:7px 12px;border-radius:9px;font-size:12px;font-weight:500;margin-top:12px}
+
+.footer-note{font-size:11.5px;color:var(--muted-2);border-top:1px solid var(--line);padding-top:16px;margin-top:8px;line-height:1.6}
+
+/* responsive */
+@media (max-width:1080px){
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr}
+  .ribbon{grid-template-columns:1fr;}
+  .stage{border-right:1px solid var(--line);border-bottom:none;border-radius:0!important}
+  .stage:first-child{border-radius:12px 12px 0 0!important}
+  .stage:last-child{border-radius:0 0 12px 12px!important}
+  .stage::after{display:none}
+  .phases{grid-template-columns:repeat(2,1fr)}
+  .road-line{display:none}
+}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;flex-direction:row;align-items:center;overflow-x:auto}
+  .brand{border-bottom:none;border-right:1px solid rgba(255,255,255,.07);white-space:nowrap}
+  .nav{display:flex;padding:8px}.nav a{white-space:nowrap}
+  .side .foot{display:none}
+  .g2,.g4{grid-template-columns:1fr}
+  .phases{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="side">
+    <div class="brand">
+      <div class="kick">Team 2 · Finance-led review</div>
+      <h1>Catering<br>Profitability</h1>
+      <div class="rule"></div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#summary" class="active"><span class="n">01</span> Executive Summary</a>
+      <a href="#kpis"><span class="n">02</span> KPI Overview</a>
+      <a href="#trend"><span class="n">03</span> Trend Analysis</a>
+      <a href="#compare"><span class="n">04</span> Comparative</a>
+      <a href="#distribution"><span class="n">05</span> Distribution</a>
+      <a href="#process"><span class="n">06</span> Process &amp; Method</a>
+      <a href="#insights"><span class="n">07</span> Key Insights</a>
+      <a href="#roadmap"><span class="n">08</span> Recommendations</a>
+    </nav>
+    <div class="foot">
+      <b>Gururaj · Vanisha · Rudra</b><br>
+      Aug 2026 · Strictly Confidential
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <div class="main">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="title">
+        <h2>Enhancing Catering Profitability</h2>
+        <p>Central-kitchen cost dashboard · four-pillar operational review</p>
+      </div>
+      <span class="badge illu" title="Where the deck provides no measured value, cards use illustrative placeholders — flagged in-UI — to be replaced with the client's live data.">Illustrative data flagged</span>
+      <span class="badge conf"><span class="dot"></span> Confidential</span>
+    </header>
+
+    <div class="content">
+
+      <!-- pillar filter -->
+      <div class="filters" style="margin-bottom:22px">
+        <span class="lbl">Filter by pillar</span>
+        <button class="chip on" data-pillar="all">All pillars</button>
+        <button class="chip" data-pillar="cost">Cost Optimization</button>
+        <button class="chip" data-pillar="ordering">Ordering Control</button>
+        <button class="chip" data-pillar="procurement">Procurement Efficiency</button>
+        <button class="chip" data-pillar="inventory">Inventory Optimization</button>
+      </div>
+
+      <!-- ============ 01 EXECUTIVE SUMMARY ============ -->
+      <section class="section" id="summary">
+        <div class="sec-head">
+          <span class="eyebrow">01</span>
+          <div><h3>Executive Summary</h3></div>
+        </div>
+        <p class="sec-sub">A finance-led review of a temperature-controlled central kitchen supplying supermarkets, retail outlets and dark stores. The objective: practical, implementable levers to protect and grow margin, delivered as a standard-cost model and a staff-friendly cost dashboard across four pillars.</p>
+
+        <div class="grid g4" style="margin-bottom:16px">
+          <div class="insight green">
+            <span class="big">50%</span>
+            <h4>Quality is set at the door</h4>
+            <p>Per the site visit: good receiving accounts for roughly half of finished-output quality — making receiving the cheapest place to protect margin.</p>
+          </div>
+          <div class="insight blue">
+            <span class="big">4</span>
+            <h4>Margin pillars</h4>
+            <p>Cost Optimization, Ordering Control, Procurement Efficiency and Inventory Optimization — each with defined levers and owners.</p>
+          </div>
+          <div class="insight">
+            <span class="big">~10%</span>
+            <h4>Freeze-dry yield</h4>
+            <p>1&nbsp;kg fruit → ~100&nbsp;g over ~36&nbsp;hrs (−35°C→5°C), sealed to a 6-month shelf life. Drives SKU rationalisation decisions.</p>
+          </div>
+          <div class="insight">
+            <span class="big">8&nbsp;wk</span>
+            <h4>To live dashboard</h4>
+            <p>Phased roadmap — Baseline → Build → Control → Sustain — moving from standard costs to ongoing confidential reporting.</p>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <div class="stat-row">
+            <div class="stat"><span class="s-v">5</span><span class="s-l">Central-kitchen stages</span></div>
+            <div class="stat"><span class="s-v">8</span><span class="s-l">Dashboard KPIs</span></div>
+            <div class="stat"><span class="s-v">5</span><span class="s-l">Profitable freeze-dry SKUs kept</span></div>
+            <div class="stat"><span class="s-v">3&nbsp;hr → 3&nbsp;d</span><span class="s-l">Hot vs chilled sell-through window</span></div>
+            <div class="stat"><span class="s-v">3</span><span class="s-l">Profit-uplift levers</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 02 KPI OVERVIEW ============ -->
+      <section class="section" id="kpis">
+        <div class="sec-head">
+          <span class="eyebrow">02</span>
+          <div><h3>KPI Overview</h3></div>
+        </div>
+        <p class="sec-sub">The eight metrics defined for the Power BI cost view — plain-language, money-first, and built to read at a glance. Values shown are illustrative placeholders against each metric's stated benchmark. Use the pillar filter to focus the KPIs owned by each pillar.</p>
+        <div class="grid g4" id="kpiGrid"></div>
+      </section>
+
+      <!-- ============ 03 TREND ANALYSIS ============ -->
+      <section class="section" id="trend">
+        <div class="sec-head">
+          <span class="eyebrow">03</span>
+          <div><h3>Trend Analysis</h3></div>
+        </div>
+        <p class="sec-sub">Illustrative trajectory across the 8-week rollout, showing how standard costing and tighter ordering are expected to pull food cost toward target and reduce wastage. Replace with live weekly actuals once the model is baselined.</p>
+        <div class="grid g2">
+          <div class="card pad">
+            <div class="card-h">
+              <h4>Food Cost % — Actual vs Target</h4><span class="tag-illu">Illustrative</span>
+            </div>
+            <div style="height:250px"><canvas id="trendFood"></canvas></div>
+            <div class="chart-note">Target band reflects the deck's "actual vs target" KPI definition.</div>
+          </div>
+          <div class="card pad">
+            <div class="card-h">
+              <h4>Wastage % — trend by week</h4><span class="tag-illu">Illustrative</span>
+            </div>
+            <div style="height:250px"><canvas id="trendWaste"></canvas></div>
+            <div class="chart-note">Same-day sell-through &amp; par-level ordering are the primary drivers modelled here.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 04 COMPARATIVE ============ -->
+      <section class="section" id="compare">
+        <div class="sec-head">
+          <span class="eyebrow">04</span>
+          <div><h3>Comparative Analysis</h3></div>
+        </div>
+        <p class="sec-sub">Where the operation makes keep/drop and channel decisions. Fruit SKU outcomes and cold-chain windows are from the site visit; margin magnitudes are illustrative.</p>
+        <div class="two">
+          <div class="card pad">
+            <div class="card-h">
+              <h4>Freeze-dried fruit SKUs — contribution margin</h4>
+              <label style="font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input type="checkbox" id="keptOnly"> Kept SKUs only
+              </label>
+            </div>
+            <div style="height:260px"><canvas id="skuChart"></canvas></div>
+            <div class="chip-drop">
+              ⓘ Blueberries were <b>dropped on quality</b> at the site visit — a product decision, not a margin one. Shown for completeness, not ranked by margin.
+            </div>
+            <div class="chart-note"><span class="tag-deck">From deck</span> keep/drop decisions &nbsp;·&nbsp; <span class="tag-illu">Illustrative</span> margin values</div>
+          </div>
+          <div class="card pad">
+            <div class="card-h">
+              <h4>Cold-chain sell-through window</h4><span class="tag-deck">From deck</span>
+            </div>
+            <div style="height:260px"><canvas id="coldChart"></canvas></div>
+            <div class="chart-note">Hot display sells through in ~3&nbsp;hrs; chilled route holds up to 3&nbsp;days — forecasting accuracy is the biggest waste lever.</div>
+          </div>
+        </div>
+
+        <div class="card pad" style="margin-top:16px">
+          <div class="card-h">
+            <h4>Estimated margin-point contribution by pillar</h4><span class="tag-illu">Illustrative</span>
+          </div>
+          <div style="height:230px"><canvas id="pillarChart"></canvas></div>
+          <div class="chart-note">Mirrors the deck's "estimated margin-point contribution by pillar (illustrative) — to be validated against the client's live cost data." Selected pillar is highlighted.</div>
+        </div>
+      </section>
+
+      <!-- ============ 05 DISTRIBUTION ============ -->
+      <section class="section" id="distribution">
+        <div class="sec-head">
+          <span class="eyebrow">05</span>
+          <div><h3>Distribution Analysis</h3></div>
+        </div>
+        <p class="sec-sub">How cost and waste break down, and how output is split across the three outlet types named in the review. Structures are from the deck; proportions are illustrative.</p>
+        <div class="grid g3">
+          <div class="card pad">
+            <div class="card-h"><h4>Wastage by root cause</h4><span class="tag-illu">Illustrative</span></div>
+            <div style="height:220px"><canvas id="wasteDonut"></canvas></div>
+            <div class="chart-note">Causes map to the deck's cost drivers: over-ordering, shelf-life expiry, yield loss, rotation errors, receiving rejects.</div>
+          </div>
+          <div class="card pad">
+            <div class="card-h"><h4>Cost-per-portion build-up</h4><span class="tag-illu">Illustrative</span></div>
+            <div style="height:220px"><canvas id="costBuild"></canvas></div>
+            <div class="chart-note">Follows the costing chain: ingredients → yield adjustment → wastage allowance → cost / portion.</div>
+          </div>
+          <div class="card pad">
+            <div class="card-h"><h4>Output by distribution channel</h4><span class="tag-illu">Illustrative</span></div>
+            <div style="height:220px"><canvas id="channelChart"></canvas></div>
+            <div class="chart-note"><span class="tag-deck">From deck</span> channels: supermarkets, retail outlets, dark stores. No geographic data was disclosed (confidential client).</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 06 PROCESS & METHOD ============ -->
+      <section class="section" id="process">
+        <div class="sec-head">
+          <span class="eyebrow">06</span>
+          <div><h3>Process &amp; Methodology</h3></div>
+        </div>
+        <p class="sec-sub">The end-to-end central-kitchen flow and the bottom-up costing chain that turns receiving prices into an auditable cost per portion.</p>
+
+        <div class="card pad" style="margin-bottom:16px">
+          <div class="card-h"><h4>End-to-end central-kitchen model</h4><span class="tag-deck">From deck</span></div>
+          <div class="ribbon" style="margin-top:6px">
+            <div class="stage"><div class="st-n">01</div><h4>Receiving</h4><p>Inspect &amp; intake supplier deliveries; vehicle + food temperature checked.</p></div>
+            <div class="stage"><div class="st-n">02</div><h4>Storage</h4><p>Organise dry &amp; refrigerated inventory; FIFO and allergen zoning.</p></div>
+            <div class="stage"><div class="st-n">03</div><h4>Pre-Prep</h4><p>Wash, cut, portion and stage ingredients.</p></div>
+            <div class="stage"><div class="st-n">04</div><h4>Production</h4><p>Cook, assemble and quality-check meals.</p></div>
+            <div class="stage"><div class="st-n">05</div><h4>Cold Chain</h4><p>Package and maintain temperature control to outlets.</p></div>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <div class="card-h"><h4>Bottom-up recipe costing chain</h4><span class="tag-deck">From deck</span></div>
+          <div class="chain" style="margin-top:8px">
+            <div class="node"><div class="cn">01</div><h4>Ingredients</h4><p>Landed receiving prices</p></div>
+            <div class="arrow">→</div>
+            <div class="node"><div class="cn">02</div><h4>Yield Adj.</h4><p>SLG / usable yield</p></div>
+            <div class="arrow">→</div>
+            <div class="node"><div class="cn">03</div><h4>Wastage</h4><p>Trim &amp; spoilage allowance</p></div>
+            <div class="arrow">→</div>
+            <div class="node"><div class="cn">04</div><h4>Cost / Portion</h4><p>Auditable unit cost</p></div>
+            <div class="arrow">→</div>
+            <div class="node"><div class="cn">05</div><h4>Contribution</h4><p>Margin per line</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 07 KEY INSIGHTS ============ -->
+      <section class="section" id="insights">
+        <div class="sec-head">
+          <span class="eyebrow">07</span>
+          <div><h3>Key Insights</h3></div>
+        </div>
+        <p class="sec-sub">The findings that carry the most margin weight — drawn directly from the site visit and cost-driver analysis.</p>
+        <div class="grid g2">
+          <div class="insight green">
+            <h4>Receiving is the cheapest margin protection</h4>
+            <p>“Once the goods received are good, your quality is automatically 50% of the output.” Tightening receiving specs and supplier scorecards stops shortfalls, rework and higher effective unit cost before they enter the kitchen.</p>
+          </div>
+          <div class="insight blue">
+            <h4>Ordering + same-day sell-through is the single biggest waste lever</h4>
+            <p>Hot display sells through in ~3 hours vs up to 3 days chilled. Demand-based ordering off SKU sales — not bulk habit — with par levels per outlet curbs over-ordering and same-day waste.</p>
+          </div>
+          <div class="insight">
+            <h4>Freeze-drying signals clear SKU rationalisation</h4>
+            <p>At ~10% yield, apples, bananas, strawberries, lemons and oranges are profitable and retained; blueberries were dropped on quality. Low-yield / low-margin SKUs get rationalised.</p>
+          </div>
+          <div class="insight">
+            <h4>Standard costing makes cost per portion auditable</h4>
+            <p>An SLG-yield standard-cost model plus monthly yield-variance review holds cost per portion and exposes price variance against standard cost for stronger supplier negotiation.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 08 RECOMMENDATIONS & ROADMAP ============ -->
+      <section class="section" id="roadmap">
+        <div class="sec-head">
+          <span class="eyebrow">08</span>
+          <div><h3>Recommendations &amp; Roadmap</h3></div>
+        </div>
+        <p class="sec-sub">Targeted levers per pillar, and the phased plan to reach a live, confidential cost dashboard. Filter by pillar above to isolate a track.</p>
+
+        <div class="grid g4" id="recGrid" style="margin-bottom:24px"></div>
+
+        <div class="card pad">
+          <div class="card-h"><h4>Phased rollout — Baseline → Sustain</h4><span class="tag-deck">From deck</span></div>
+          <div class="road" style="margin-top:10px">
+            <div class="road-line"></div>
+            <div class="phases">
+              <div class="phase">
+                <div class="p-node">1</div>
+                <div class="p-h">Baseline</div><div class="p-wk">Weeks 1–2</div>
+                <ul><li>Map recipes &amp; SLGs</li><li>Pull receiving prices</li><li>Set standard costs</li></ul>
+              </div>
+              <div class="phase">
+                <div class="p-node">2</div>
+                <div class="p-h">Build</div><div class="p-wk">Weeks 3–5</div>
+                <ul><li>Costing model live</li><li>Define KPIs &amp; targets</li><li>Draft dashboard</li></ul>
+              </div>
+              <div class="phase">
+                <div class="p-node">3</div>
+                <div class="p-h">Control</div><div class="p-wk">Weeks 6–8</div>
+                <ul><li>Ordering par levels</li><li>Yield-variance review</li><li>Supplier scorecards</li></ul>
+              </div>
+              <div class="phase">
+                <div class="p-node">4</div>
+                <div class="p-h">Sustain</div><div class="p-wk">Ongoing</div>
+                <ul><li>Staff training</li><li>Monthly review cadence</li><li>Confidential reporting</li></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="footer-note">
+          <b>Provenance:</b> Items tagged <span class="tag-deck">From deck</span> are taken directly from the presentation (pillars, KPI framework, 5-stage process, freeze-dry &amp; cold-chain economics, SKU keep/drop decisions, roadmap). Items tagged <span class="tag-illu">Illustrative</span> use placeholder values — consistent with the deck's own note that model figures are illustrative and to be replaced with the client's live cost data. No metrics were invented beyond that clearly-labelled placeholder layer.
+        </p>
+      </section>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+/* =====================================================================
+   DATA MODEL  (see provenance notes in the header comment)
+   ===================================================================== */
+const FONT = "Inter, system-ui, sans-serif";
+const C = {
+  navy:'#0e2a47', blue:'#2f6db3', blueSoft:'#9dc0e6',
+  good:'#1f7a5c', goodSoft:'#7dc0a6', warn:'#c2410c', warnSoft:'#e9a184',
+  gold:'#b58a2e', ink:'#1b2430', muted:'#647287', line:'#dde4ee', grid:'#eef2f7'
+};
+
+// 8 KPIs — names & benchmark descriptors are from the deck; values illustrative.
+const KPIS = [
+  {name:'Food Cost %', val:'31.4', unit:'%', sub:'Actual vs target (30%)', delta:'+1.4 pts', dir:'up', pillar:'cost', spark:[34,33.5,33,32.4,32,31.6,31.4,31.4], target:30},
+  {name:'Cost per Portion', val:'4.85', unit:'', sub:'Actual vs standard (4.60)', delta:'+0.25', dir:'up', pillar:'cost', spark:[5.1,5.0,4.95,4.9,4.88,4.86,4.85,4.85]},
+  {name:'Yield Variance', val:'−2.3', unit:'%', sub:'Value & reason (trim loss)', delta:'−2.3 pts', dir:'up', pillar:'cost', spark:[-3.4,-3.1,-2.9,-2.7,-2.6,-2.4,-2.3,-2.3]},
+  {name:'Wastage %', val:'4.1', unit:'%', sub:'By recipe / SKU', delta:'−1.2 pts', dir:'down', pillar:'ordering', spark:[6.0,5.6,5.2,4.9,4.6,4.3,4.1,4.1]},
+  {name:'Price Variance', val:'+1.8', unit:'%', sub:'vs standard cost', delta:'+1.8 pts', dir:'up', pillar:'procurement', spark:[3.0,2.7,2.5,2.2,2.0,1.9,1.8,1.8]},
+  {name:'Inventory Turns', val:'6.2', unit:' days', sub:'Days of stock on hand', delta:'−1.1 days', dir:'down', pillar:'inventory', spark:[8.1,7.6,7.2,6.9,6.6,6.4,6.2,6.2]},
+  {name:'Receiving Accuracy', val:'96.5', unit:'%', sub:'On-spec %', delta:'+2.5 pts', dir:'down', pillar:'procurement', spark:[92,93,94,94.8,95.5,96,96.5,96.5]},
+  {name:'Contribution Margin', val:'42.0', unit:'%', sub:'Per product line', delta:'+2.0 pts', dir:'down', pillar:'inventory', spark:[38,39,39.5,40.5,41,41.5,42,42]},
+];
+
+// Recommendations — verbatim levers from the deck, grouped by pillar.
+const RECS = [
+  {pillar:'cost', idx:'01', title:'Cost Optimization', items:[
+    'Lock standard recipes &amp; portion control','Monthly yield-variance review vs SLG buffers','Rationalise low-yield / low-margin SKUs']},
+  {pillar:'ordering', idx:'02', title:'Ordering Control', items:[
+    'Demand-based ordering off SKU sales, not bulk habit','Same-day sell-through targets to cut waste','Par levels &amp; re-order points per outlet']},
+  {pillar:'procurement', idx:'03', title:'Procurement Efficiency', items:[
+    'Track price variance vs standard cost','Tighten receiving specs &amp; supplier scorecards','Consolidate spend for better terms']},
+  {pillar:'inventory', idx:'04', title:'Inventory Optimization', items:[
+    'Enforce FIFO &amp; allergen zoning digitally','Cycle counts &amp; obsolescence flags','Lower holding via lean safety stock']},
+];
+
+const WEEKS = ['W1','W2','W3','W4','W5','W6','W7','W8'];
+
+/* =====================================================================
+   RENDER: KPI cards + sparklines
+   ===================================================================== */
+const kpiGrid = document.getElementById('kpiGrid');
+KPIS.forEach((k,i)=>{
+  const el=document.createElement('div');
+  el.className='kpi'; el.dataset.pillar=k.pillar;
+  el.innerHTML=`
+    <span class="pill-tag">${k.pillar}</span>
+    <div class="name">${k.name}</div>
+    <div class="val tnum">${k.val}<span class="unit">${k.unit}</span></div>
+    <div class="sub">${k.sub}</div>
+    <div class="delta ${k.dir}">${k.dir==='up'?'▲':k.dir==='down'?'▼':'▬'} ${k.delta}</div>
+    <div class="spark"><canvas id="spark${i}"></canvas></div>`;
+  kpiGrid.appendChild(el);
+});
+KPIS.forEach((k,i)=>{
+  const good = k.dir==='down';        // improving direction for this metric
+  const col = good ? C.good : C.warn;
+  new Chart(document.getElementById('spark'+i),{
+    type:'line',
+    data:{labels:WEEKS,datasets:[{data:k.spark,borderColor:col,borderWidth:1.8,
+      fill:true,backgroundColor:(good?'rgba(31,122,92,.08)':'rgba(194,65,12,.08)'),
+      tension:.35,pointRadius:0}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{enabled:true,intersect:false,mode:'index',
+        callbacks:{title:(t)=>WEEKS[t[0].dataIndex],label:(c)=>k.name+': '+c.parsed.y+k.unit}}},
+      scales:{x:{display:false},y:{display:false}}}
+  });
+});
+
+/* =====================================================================
+   RENDER: recommendation columns
+   ===================================================================== */
+const recGrid=document.getElementById('recGrid');
+RECS.forEach(r=>{
+  const el=document.createElement('div');
+  el.className='rec-col'; el.dataset.pillar=r.pillar;
+  el.innerHTML=`<div class="rc-h"><div class="idx">${r.idx}</div><h4>${r.title}</h4></div>
+    <ul>${r.items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+  recGrid.appendChild(el);
+});
+
+/* =====================================================================
+   CHART DEFAULTS
+   ===================================================================== */
+Chart.defaults.font.family=FONT;
+Chart.defaults.font.size=11.5;
+Chart.defaults.color=C.muted;
+const gridCfg={color:C.grid,drawBorder:false};
+const baseTip={backgroundColor:C.navy,padding:10,cornerRadius:8,titleFont:{family:FONT,weight:'600'},bodyFont:{family:FONT},displayColors:false};
+
+/* ---- Trend: Food Cost % vs Target ---- */
+new Chart(document.getElementById('trendFood'),{
+  type:'line',
+  data:{labels:WEEKS,datasets:[
+    {label:'Food Cost % (actual)',data:[34,33.5,33,32.4,32,31.6,31.4,31.2],
+      borderColor:C.blue,backgroundColor:'rgba(47,109,179,.10)',fill:true,tension:.35,
+      borderWidth:2.2,pointRadius:3,pointBackgroundColor:C.blue},
+    {label:'Target (30%)',data:Array(8).fill(30),borderColor:C.gold,borderDash:[6,5],
+      borderWidth:1.6,pointRadius:0,fill:false}]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:14,usePointStyle:true}},
+      tooltip:{...baseTip,callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+'%'}}},
+    scales:{x:{grid:{display:false}},y:{grid:gridCfg,ticks:{callback:v=>v+'%'},suggestedMin:28,suggestedMax:35,title:{display:true,text:'Food cost (% of revenue)'}}}}
+});
+
+/* ---- Trend: Wastage % area ---- */
+new Chart(document.getElementById('trendWaste'),{
+  type:'line',
+  data:{labels:WEEKS,datasets:[{label:'Wastage %',data:[6.0,5.6,5.2,4.9,4.6,4.3,4.1,4.0],
+    borderColor:C.good,backgroundColor:'rgba(31,122,92,.14)',fill:true,tension:.35,
+    borderWidth:2.2,pointRadius:3,pointBackgroundColor:C.good}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{...baseTip,callbacks:{label:c=>'Wastage: '+c.parsed.y+'%'}}},
+    scales:{x:{grid:{display:false}},y:{grid:gridCfg,ticks:{callback:v=>v+'%'},suggestedMin:3,suggestedMax:7,title:{display:true,text:'Wastage (% of input)'}}}}
+});
+
+/* ---- Comparative: Freeze-dried fruit SKUs ---- */
+const SKU = [
+  {n:'Strawberries',m:47,kept:true},{n:'Apples',m:44,kept:true},
+  {n:'Oranges',m:43,kept:true},{n:'Bananas',m:41,kept:true},
+  {n:'Lemons',m:39,kept:true},{n:'Blueberries',m:0,kept:false}
+];
+let skuChart;
+function drawSku(keptOnly){
+  const rows = keptOnly ? SKU.filter(s=>s.kept) : SKU;
+  const data = rows.map(s=>s.kept? s.m : 0);
+  const colors = rows.map(s=>s.kept? C.good : C.warnSoft);
+  if(skuChart) skuChart.destroy();
+  skuChart=new Chart(document.getElementById('skuChart'),{
+    type:'bar',
+    data:{labels:rows.map(s=>s.n),datasets:[{label:'Contribution margin %',data,
+      backgroundColor:colors,borderRadius:6,maxBarThickness:26}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{...baseTip,callbacks:{label:c=>{
+          const s=rows[c.dataIndex];
+          return s.kept? ('Kept · margin '+s.m+'% (illustrative)') : 'Dropped on quality — no margin ranking';
+        }}}},
+      scales:{x:{grid:gridCfg,ticks:{callback:v=>v+'%'},title:{display:true,text:'Contribution margin (illustrative %)'}},
+        y:{grid:{display:false}}}}
+  });
+}
+drawSku(false);
+document.getElementById('keptOnly').addEventListener('change',e=>drawSku(e.target.checked));
+
+/* ---- Comparative: Cold-chain sell-through window (hours) ---- */
+new Chart(document.getElementById('coldChart'),{
+  type:'bar',
+  data:{labels:['Hot display','Chilled route'],datasets:[{label:'Sell-through window (hours)',
+    data:[3,72],backgroundColor:[C.warn,C.blue],borderRadius:8,maxBarThickness:60}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{...baseTip,callbacks:{label:c=>{
+      return c.dataIndex===0 ? 'Hot display: ~3 hours' : 'Chilled route: up to 3 days (72 h)';}}}},
+    scales:{y:{grid:gridCfg,title:{display:true,text:'Hours'},suggestedMax:80},x:{grid:{display:false}}}}
+});
+
+/* ---- Comparative: margin-point contribution by pillar ---- */
+const PILLARS=[
+  {key:'cost',label:'Cost Optimization',v:1.2},
+  {key:'ordering',label:'Ordering Control',v:1.5},
+  {key:'procurement',label:'Procurement Efficiency',v:0.9},
+  {key:'inventory',label:'Inventory Optimization',v:0.8},
+];
+let pillarChart;
+function drawPillar(active){
+  const colors=PILLARS.map(p=> active==='all'||active===p.key ? C.navy : '#c4d1e2');
+  if(pillarChart) pillarChart.destroy();
+  pillarChart=new Chart(document.getElementById('pillarChart'),{
+    type:'bar',
+    data:{labels:PILLARS.map(p=>p.label),datasets:[{label:'Margin points',data:PILLARS.map(p=>p.v),
+      backgroundColor:colors,borderRadius:6,maxBarThickness:64}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{...baseTip,callbacks:{label:c=>'+'+c.parsed.y+' margin pts (illustrative)'}}},
+      scales:{y:{grid:gridCfg,title:{display:true,text:'Estimated margin points'},suggestedMax:2},x:{grid:{display:false}}}}
+  });
+}
+drawPillar('all');
+
+/* ---- Distribution: wastage donut ---- */
+new Chart(document.getElementById('wasteDonut'),{
+  type:'doughnut',
+  data:{labels:['Over-ordering / same-day','Shelf-life expiry','Yield / trim loss','Rotation errors','Receiving rejects'],
+    datasets:[{data:[34,26,18,14,8],
+      backgroundColor:[C.navy,C.blue,C.blueSoft,C.gold,C.warnSoft],borderColor:'#fff',borderWidth:2}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+    plugins:{legend:{position:'right',labels:{boxWidth:11,padding:9,font:{size:11}}},
+      tooltip:{...baseTip,callbacks:{label:c=>c.label+': '+c.parsed+'% of waste'}}}}
+});
+
+/* ---- Distribution: cost-per-portion build-up (stacked) ---- */
+new Chart(document.getElementById('costBuild'),{
+  type:'bar',
+  data:{labels:['Cost / portion'],datasets:[
+    {label:'Ingredients (landed)',data:[3.60],backgroundColor:C.navy,borderRadius:{topLeft:0,topRight:0,bottomLeft:6,bottomRight:6}},
+    {label:'Yield adjustment',data:[0.75],backgroundColor:C.blue},
+    {label:'Wastage allowance',data:[0.50],backgroundColor:C.blueSoft,borderRadius:{topLeft:6,topRight:6}}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:11,padding:10,font:{size:10.5}}},
+      tooltip:{...baseTip,displayColors:true,callbacks:{label:c=>c.dataset.label+': '+c.parsed.y.toFixed(2)+' units'}}},
+    scales:{x:{stacked:true,grid:{display:false}},
+      y:{stacked:true,grid:gridCfg,title:{display:true,text:'Illustrative units / portion'},suggestedMax:5.5}}}
+});
+
+/* ---- Distribution: channel mix ---- */
+new Chart(document.getElementById('channelChart'),{
+  type:'doughnut',
+  data:{labels:['Supermarkets','Retail outlets','Dark stores'],
+    datasets:[{data:[52,30,18],backgroundColor:[C.navy,C.blue,C.gold],borderColor:'#fff',borderWidth:2}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+    plugins:{legend:{position:'right',labels:{boxWidth:11,padding:10}},
+      tooltip:{...baseTip,callbacks:{label:c=>c.label+': '+c.parsed+'% of output'}}}}
+});
+
+/* =====================================================================
+   INTERACTIVITY: pillar filter
+   ===================================================================== */
+const chips=document.querySelectorAll('.chip[data-pillar]');
+chips.forEach(ch=>ch.addEventListener('click',()=>{
+  chips.forEach(c=>c.classList.remove('on'));
+  ch.classList.add('on');
+  const p=ch.dataset.pillar;
+  // KPI cards: dim non-matching
+  document.querySelectorAll('#kpiGrid .kpi').forEach(k=>{
+    k.classList.toggle('dim', p!=='all' && k.dataset.pillar!==p);
+  });
+  // Recommendation columns: dim non-matching
+  document.querySelectorAll('#recGrid .rec-col').forEach(r=>{
+    r.classList.toggle('dim', p!=='all' && r.dataset.pillar!==p);
+  });
+  // Pillar chart: highlight selected
+  drawPillar(p);
+}));
+
+/* =====================================================================
+   INTERACTIVITY: scrollspy nav
+   ===================================================================== */
+const navLinks=document.querySelectorAll('#nav a');
+const sections=[...navLinks].map(a=>document.querySelector(a.getAttribute('href')));
+const spy=new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      const id='#'+en.target.id;
+      navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')===id));
+    }
+  });
+},{rootMargin:'-45% 0px -50% 0px'});
+sections.forEach(s=>s && spy.observe(s));
+</script>
+</body>
+</html>
